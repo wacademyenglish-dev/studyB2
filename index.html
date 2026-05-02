@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>WOLF LABS | The Cortex Interface (B2)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- Fonts: Space Grotesk (Tech/Data) & Inter (Readability) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* === THE CORTEX INTERFACE VARIABLES === */
+        :root {
+            --bg-neural: #030712;      /* Deep Neural Blue */
+            --bg-lab: #0F172A;         /* Lab Glass */
+            --accent-purple: #A855F7;  /* Cognition / Success */
+            --accent-cyan: #06B6D4;    /* Action / Synapse */
+            --text-main: #F8FAFC;
+            --hp-red: #EF4444;         /* Errors */
+        }
+
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: var(--bg-neural);
+            color: var(--text-main);
+            overflow: hidden;
+            -webkit-tap-highlight-color: transparent;
+            /* Tech Grid Background */
+            background-image: 
+                linear-gradient(rgba(6, 182, 212, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(6, 182, 212, 0.05) 1px, transparent 1px);
+            background-size: 30px 30px;
+        }
+
+        .font-tech { font-family: 'Space Grotesk', sans-serif; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+
+        /* HUD TOP */
+        #hud-top {
+            position: fixed; top: 0; left: 0; right: 0; padding: 20px 40px;
+            background: linear-gradient(to bottom, rgba(3,7,18,0.95) 0%, transparent);
+            z-index: 1000;
+        }
+
+        .hud-bar-container { width: 140px; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; overflow: hidden; }
+        .hud-bar-fill { height: 100%; transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
+
+        /* CONTENT ARENA */
+        #mission-arena { height: 100vh; padding-bottom: 120px; }
+
+        /* LAB PANELS */
+        .lab-panel {
+            background-color: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(6, 182, 212, 0.15);
+            border-radius: 16px;
+            padding: 2.5rem;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5), inset 0 0 20px rgba(6, 182, 212, 0.05);
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        /* BUTTONS */
+        .btn-cyan {
+            background: rgba(6, 182, 212, 0.1); border: 1px solid var(--accent-cyan); color: var(--accent-cyan);
+            border-radius: 8px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.1em; transition: all 0.2s ease; cursor: pointer;
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.2);
+        }
+        .btn-cyan:hover { background: var(--accent-cyan); color: #000; box-shadow: 0 0 20px rgba(6, 182, 212, 0.5); transform: translateY(-2px); }
+        .btn-cyan:active { transform: scale(0.96); }
+
+        /* SLIDER (THE SCANNER) */
+        input[type=range].tech-slider { -webkit-appearance: none; width: 100%; background: transparent; }
+        input[type=range].tech-slider:focus { outline: none; }
+        input[type=range].tech-slider::-webkit-slider-runnable-track { width: 100%; height: 4px; cursor: pointer; background: rgba(255,255,255,0.1); border-radius: 2px; }
+        input[type=range].tech-slider::-webkit-slider-thumb { -webkit-appearance: none; height: 24px; width: 24px; border-radius: 50%; background: var(--accent-purple); cursor: pointer; margin-top: -10px; box-shadow: 0 0 15px var(--accent-purple); transition: transform 0.2s; }
+        input[type=range].tech-slider::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+        /* DATA NODES (VOCAB) */
+        .data-node {
+            background: rgba(15, 23, 42, 0.5); border: 2px solid rgba(168, 85, 247, 0.3); border-radius: 50%;
+            width: 120px; height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            cursor: pointer; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); position: relative;
+            box-shadow: 0 0 20px rgba(168, 85, 247, 0.1);
+        }
+        .data-node:hover { transform: scale(1.1); border-color: var(--accent-purple); box-shadow: 0 0 30px rgba(168, 85, 247, 0.4); }
+        .data-node.active { background: var(--accent-purple); color: #000; box-shadow: 0 0 40px rgba(168, 85, 247, 0.6); }
+
+        /* OBSERVATION ROWS (MCQ) */
+        .obs-row {
+            background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 12px; transition: all 0.2s ease; cursor: pointer; display: flex; align-items: center;
+            padding: 1.2rem; font-family: 'Space Grotesk', sans-serif;
+        }
+        .obs-row:hover:not(.locked-check) { background: rgba(255,255,255,0.05); border-color: rgba(6, 182, 212, 0.3); transform: translateX(5px); }
+        .obs-row.correct { background: rgba(6, 182, 212, 0.1); border-color: var(--accent-cyan); color: var(--accent-cyan); }
+        .obs-row.wrong { background: rgba(239, 68, 68, 0.1); border-color: var(--hp-red); color: var(--hp-red); }
+
+        /* SYNAPSE LINK (MATCHING) */
+        .synapse-node { background: rgba(15, 23, 42, 0.5); border: 2px solid rgba(6, 182, 212, 0.3); border-radius: 12px; padding: 1.2rem; cursor: pointer; transition: all 0.3s; position: relative; font-weight: 700; font-family: 'Space Grotesk', sans-serif;}
+        .synapse-node:hover:not(.matched) { border-color: var(--accent-purple); background: rgba(168, 85, 247, 0.1); }
+        .synapse-node.active { border-color: var(--accent-cyan); background: rgba(6, 182, 212, 0.2); box-shadow: 0 0 15px rgba(6, 182, 212, 0.4); }
+        .synapse-node.matched { background: var(--accent-cyan); color: #000; border-color: var(--accent-cyan); pointer-events: none; opacity: 0.9; }
+
+        /* THE TUNER (ACTIVE/PASSIVE SWITCH) */
+        .tuner-checkbox:checked + .tuner-label { background-color: var(--accent-purple); border-color: var(--accent-purple); box-shadow: 0 0 15px rgba(168,85,247,0.4); }
+        .tuner-checkbox:checked + .tuner-label .tuner-knob { transform: translateX(100%); background-color: #fff; }
+
+        /* THE FIXER (CORRUPTED DATA) */
+        .bug-word { color: var(--hp-red); border-bottom: 2px dashed var(--hp-red); cursor: pointer; font-weight: bold; transition: all 0.2s; padding: 0 4px; background: rgba(239,68,68,0.1); border-radius: 4px; }
+        .bug-word:hover { background: rgba(239,68,68,0.3); transform: translateY(-2px); }
+        .bug-fixed { color: var(--accent-cyan); pointer-events: none; font-weight: bold; border-bottom: 2px solid var(--accent-cyan); background: transparent; text-shadow: 0 0 8px var(--accent-cyan); }
+
+        /* DATA SORTER (MCQ) */
+        .sorter-btn { border: 1px solid rgba(255,255,255,0.1); transition: all 0.2s; cursor: pointer; background: rgba(255,255,255,0.02); }
+        .sorter-btn:hover:not(.locked) { border-color: rgba(255,255,255,0.3); background: rgba(255,255,255,0.05); }
+        .sorter-btn.correct { border-color: var(--accent-cyan); background: rgba(6, 182, 212, 0.1); color: var(--accent-cyan); box-shadow: 0 0 15px rgba(6,182,212,0.3);}
+        .sorter-btn.wrong { border-color: var(--hp-red); background: rgba(239, 68, 68, 0.1); color: var(--hp-red); }
+
+        /* FOLLOW UP BOX */
+        .follow-up-box { background: rgba(168, 85, 247, 0.05); border-left: 4px solid var(--accent-purple); border-radius: 0 8px 8px 0; padding: 20px; display: flex; gap: 16px; align-items: center; width: 100%; margin-top: auto; }
+
+        /* SPEAKING STARTERS */
+        .starter-content { max-height: 0; overflow: hidden; transition: max-height 0.4s ease-out; opacity: 0; }
+        .starter-content.open { max-height: 300px; opacity: 1; margin-top: 1rem; }
+
+        /* FOOTER CONSOLE */
+        #nav-console {
+            position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); width: calc(100% - 48px); max-width: 900px;
+            background: rgba(3, 7, 18, 0.95); backdrop-filter: blur(20px); border: 1px solid rgba(6, 182, 212, 0.2); border-radius: 100px;
+            padding: 12px 30px; z-index: 5000; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 10px 40px rgba(0,0,0,0.8);
+        }
+
+        /* DRAWERS */
+        .drawer { background: #020617; color: var(--text-main); border-left: 1px solid rgba(6, 182, 212, 0.2); transform: translateX(100%); transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1); z-index: 5100; box-shadow: -10px 0 40px rgba(0,0,0,0.9);}
+        .drawer.active { transform: translateX(0); }
+
+        .fade-in { animation: fadeIn 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: rgba(6, 182, 212, 0.3); border-radius: 10px; }
+
+        /* EFFECTS */
+        #confetti-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 9999; }
+        .shake { animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both; }
+        @keyframes shake { 10%, 90% { transform: translate3d(-2px, 0, 0); } 20%, 80% { transform: translate3d(3px, 0, 0); } 30%, 50%, 70% { transform: translate3d(-5px, 0, 0); } 40%, 60% { transform: translate3d(5px, 0, 0); } }
+        .pulse-glow { animation: pulseGlow 2s infinite; }
+        @keyframes pulseGlow { 0%, 100% { box-shadow: 0 0 15px rgba(6,182,212,0.2); } 50% { box-shadow: 0 0 30px rgba(6,182,212,0.5); } }
+    </style>
+</head>
+<body class="flex flex-col h-screen overflow-hidden text-sm">
+
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- HUD SUPERIOR -->
+    <div id="hud-top" class="hidden justify-between items-center w-full">
+        <div class="flex items-center gap-10">
+            <div class="flex flex-col gap-1">
+                <span class="text-[9px] font-bold text-[#64748b] uppercase tracking-[0.2em] font-mono">Cognitive Load (HP)</span>
+                <div class="hud-bar-container"><div id="hp-bar" class="hud-bar-fill bg-[var(--hp-red)]" style="width: 100%;"></div></div>
+            </div>
+            <div class="flex flex-col gap-1">
+                <span class="text-[9px] font-bold text-[#64748b] uppercase tracking-[0.2em] font-mono">Synaptic Links (XP)</span>
+                <div class="hud-bar-container"><div id="xp-bar" class="hud-bar-fill bg-[var(--accent-purple)]" style="width: 0%;"></div></div>
+            </div>
+        </div>
+        <div class="text-right flex items-center gap-6">
+            <button onclick="toggleTeacherHUD()" class="px-4 py-1.5 bg-white/5 border border-white/10 rounded-full text-[10px] uppercase tracking-widest text-[#94a3b8] hover:text-white transition-all font-mono"><i class="fas fa-microscope mr-2"></i>Lab Guide</button>
+            <div>
+                <p class="font-tech text-2xl font-black text-white tracking-tight leading-none uppercase">WOLF LABS</p>
+                <p class="text-[8px] font-bold text-[var(--accent-cyan)] tracking-[0.4em] uppercase font-mono mt-1">Cortex Interface B2</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- PAINEL PRINCIPAL (CAPA) -->
+    <main id="dashboard" class="flex-grow flex flex-col items-center justify-center relative px-8 z-10 mt-10">
+        <button onclick="toggleFullscreen()" class="absolute top-4 right-8 text-white/50 hover:text-white text-2xl" title="Fullscreen"><i class="fas fa-expand"></i></button>
+        <div class="max-w-5xl w-full flex flex-col items-center text-center space-y-10 animate-in fade-in">
+            <!-- Brain Tech Icon -->
+            <div class="w-48 h-48 rounded-full bg-[var(--bg-lab)] flex items-center justify-center shadow-[0_0_60px_rgba(168,85,247,0.2)] border border-[var(--accent-purple)]/30 relative">
+                <i class="fas fa-brain text-7xl text-[var(--accent-purple)] relative z-10"></i>
+                <div class="absolute inset-0 bg-[var(--accent-cyan)] opacity-10 rounded-full blur-2xl pulse-glow"></div>
+            </div>
+
+            <div class="space-y-4">
+                <p class="text-[var(--accent-cyan)] font-bold text-xs tracking-[0.6em] uppercase font-mono">Cognitive Science Module</p>
+                <h1 class="text-6xl md:text-8xl font-black text-white leading-none tracking-tighter font-tech uppercase drop-shadow-2xl">THE CORTEX <br> <span class="text-[var(--accent-purple)]">INTERFACE</span></h1>
+                <p class="text-xl text-[#94a3b8] font-medium mt-4">Neuroscience, Memory & Effective Study Habits.</p>
+            </div>
+            <div class="flex flex-wrap justify-center gap-3 font-mono">
+                <span class="px-4 py-1.5 bg-[var(--accent-cyan)]/10 border border-[var(--accent-cyan)]/30 text-[10px] font-bold uppercase tracking-widest text-[var(--accent-cyan)] rounded">Passive Voice</span>
+                <span class="px-4 py-1.5 bg-white/5 border border-white/10 text-[10px] font-bold uppercase tracking-widest text-[#cbd5e1] rounded">Academic Vocab</span>
+                <span class="px-4 py-1.5 bg-white/5 border border-white/10 text-[10px] font-bold uppercase tracking-widest text-[#cbd5e1] rounded">Process Description</span>
+            </div>
+            <button onclick="startMission()" class="mt-8 btn-cyan px-14 py-5 text-lg">
+                Initialize System
+            </button>
+            <p class="text-[10px] text-[#475569] mt-6 uppercase tracking-widest font-mono"><i class="fas fa-mouse-pointer mr-2"></i> Double-click any English word for Data Scan</p>
+        </div>
+    </main>
+
+    <!-- ARENA DE CONTEÚDO DA LIÇÃO -->
+    <main id="mission-arena" class="hidden flex-grow flex-col overflow-hidden relative mt-16">
+        <div id="mission-content" class="flex-grow overflow-y-auto px-6 py-12 flex flex-col items-center w-full"></div>
+    </main>
+
+    <!-- CONSOLA DE NAVEGAÇÃO (Sempre Visível) -->
+    <footer id="nav-console" class="hidden flex justify-between items-center w-full">
+        <div class="flex items-center gap-6 w-1/4">
+            <button onclick="goHome()" class="text-[#475569] hover:text-[var(--hp-red)] transition-colors"><i class="fas fa-power-off text-xl"></i></button>
+            <div class="flex flex-col font-tech">
+                <span id="console-title" class="text-[12px] font-black text-white uppercase tracking-widest truncate">INIT</span>
+                <span id="console-type" class="text-[8px] font-bold text-[#64748b] uppercase tracking-widest font-mono">PHASE</span>
+            </div>
+        </div>
+        <div class="flex flex-col items-center gap-3 w-1/2">
+            <div class="flex items-center gap-12">
+                <button onclick="prevStep()" class="text-white/30 hover:text-white transition-colors"><i class="fas fa-chevron-left text-2xl"></i></button>
+                <span id="console-counter" class="font-mono text-xs font-bold text-[#64748b] tracking-[0.4em]">NODE 01/25</span>
+                <button onclick="nextStep()" class="text-white hover:text-[var(--accent-cyan)] hover:scale-110 transition-all"><i class="fas fa-chevron-right text-2xl"></i></button>
+            </div>
+            <div class="w-64 h-1.5 bg-white/5 rounded-full overflow-hidden border border-white/5">
+                <div id="progress-bar" class="h-full bg-[var(--accent-cyan)] transition-all duration-300 shadow-[0_0_10px_rgba(6,182,212,0.5)]" style="width: 0%;"></div>
+            </div>
+        </div>
+        <div class="flex items-center justify-end gap-6 w-1/4">
+            <button onclick="triggerPraise('BRILLIANT!', 'Neural path created.')" class="text-[#475569] hover:text-[var(--accent-purple)] transition-colors" title="Reward Cognition"><i class="fas fa-bolt text-xl"></i></button>
+            <button onclick="toggleFullscreen()" class="text-[#475569] hover:text-white transition-colors" title="Fullscreen"><i class="fas fa-expand text-xl"></i></button>
+            <button onclick="toggleWhiteboard()" class="text-[#475569] hover:text-white transition-colors" title="Lab Notes"><i class="fas fa-clipboard-list text-xl"></i></button>
+            <button onclick="toggleLessonNavigator()" class="text-[#475569] hover:text-white transition-colors" title="System Nodes"><i class="fas fa-network-wired text-xl"></i></button>
+        </div>
+    </footer>
+
+    <!-- GAVETAS LATERAIS (DRAWERS) -->
+    
+    <!-- Lousa (Whiteboard) -->
+    <aside id="whiteboard" class="fixed right-0 top-0 h-screen w-[450px] drawer flex flex-col pt-24 z-[5100]">
+        <div class="p-8 border-b border-white/5 flex justify-between items-center bg-[var(--bg-lab)]">
+            <h2 class="font-tech text-2xl font-black text-[var(--accent-cyan)] tracking-tight uppercase">Lab Notes</h2>
+            <button onclick="toggleWhiteboard()" class="text-white/50 hover:text-white"><i class="fas fa-times text-xl"></i></button>
+        </div>
+        <div class="p-4 bg-black/20 flex flex-wrap gap-2 border-b border-white/5 font-mono">
+            <button onclick="insertTag('[DATA]')" class="text-[10px] bg-white/5 border border-white/10 text-[#cbd5e1] px-4 py-2 rounded hover:bg-[var(--accent-cyan)] hover:text-black transition-all font-bold uppercase tracking-widest">Data</button>
+            <button onclick="insertTag('[PASSIVE]')" class="text-[10px] bg-white/5 border border-white/10 text-[#cbd5e1] px-4 py-2 rounded hover:bg-[var(--accent-purple)] hover:text-white transition-all font-bold uppercase tracking-widest">Passive</button>
+        </div>
+        <textarea id="wb-text" class="flex-grow bg-[var(--bg-neural)] text-[var(--accent-cyan)] p-8 resize-none focus:outline-none font-mono text-sm leading-relaxed" placeholder="> Record scientific observations here..."></textarea>
+    </aside>
+
+    <!-- Navegador de Aula -->
+    <aside id="lesson-navigator" class="fixed right-0 top-0 h-screen w-80 drawer flex flex-col pt-24 z-[5100]">
+        <div class="p-8 border-b border-white/5 text-white font-bold uppercase tracking-widest flex justify-between items-center font-tech text-xl bg-[var(--bg-lab)]">System Nodes <button onclick="toggleLessonNavigator()"><i class="fas fa-times text-white/50 hover:text-white"></i></button></div>
+        <div id="nav-steps-list" class="flex-grow overflow-y-auto p-4 space-y-2 bg-[var(--bg-neural)]"></div>
+    </aside>
+
+    <!-- Dicionário Inteligente -->
+    <aside id="smart-dict" class="fixed right-0 top-0 h-screen w-[450px] drawer flex flex-col pt-24 z-[5100]">
+        <div class="p-8 border-b border-white/5 flex justify-between items-center bg-[var(--bg-lab)]">
+            <h2 class="font-tech text-2xl font-black text-[var(--accent-purple)] tracking-tight uppercase"><i class="fas fa-database mr-2 text-white/50"></i> Data Scan</h2>
+            <button onclick="toggleDict()"><i class="fas fa-times text-xl text-white/50 hover:text-white"></i></button>
+        </div>
+        <div id="dict-content" class="flex-grow overflow-y-auto p-8 bg-[var(--bg-neural)] text-[var(--text-main)]">
+            <div class="flex flex-col items-center justify-center h-full text-center opacity-30">
+                <i class="fas fa-fingerprint text-5xl mb-4"></i>
+                <p class="font-mono text-xs uppercase tracking-widest">Double-click any English word to analyze</p>
+            </div>
+        </div>
+    </aside>
+
+    <!-- HUD do Professor -->
+    <aside id="teacher-hud" class="fixed right-0 top-0 h-screen w-[350px] drawer flex flex-col pt-24 z-[5100]">
+        <div class="p-8 border-b border-white/5 flex justify-between items-center bg-[var(--bg-lab)]">
+            <h2 class="font-tech text-2xl font-black text-[var(--accent-cyan)] tracking-tight uppercase"><i class="fas fa-microscope mr-2"></i> Lab Guide</h2>
+            <button onclick="toggleTeacherHUD()"><i class="fas fa-times text-xl text-white/50 hover:text-white"></i></button>
+        </div>
+        <div class="flex-grow overflow-y-auto p-8 space-y-8 bg-[var(--bg-neural)]">
+            <div class="bg-white/5 p-6 rounded-xl border border-white/10">
+                <p class="text-[10px] font-bold text-[var(--accent-cyan)] uppercase tracking-widest mb-3 font-mono">Module Objective</p>
+                <p class="text-sm text-[#cbd5e1] leading-relaxed">Level B2. Ensure the student understands HOW to form the <strong>Passive Voice</strong> and WHY we use it (focus on the object/process, not the person).</p>
+            </div>
+            <div>
+                <p class="text-[10px] font-bold text-[#64748b] uppercase tracking-widest mb-4 font-mono">System Rewards</p>
+                <div class="space-y-3">
+                    <button onclick="triggerPraise('EXCELLENT!', 'Syntax verified.')" class="w-full py-4 bg-[var(--accent-cyan)]/10 text-[var(--accent-cyan)] border border-[var(--accent-cyan)]/30 rounded font-bold text-xs hover:bg-[var(--accent-cyan)] hover:text-black transition-all font-mono tracking-widest">SEND: CYAN PROTOCOL</button>
+                    <button onclick="triggerPraise('BRILLIANT!', 'Cognitive leap.')" class="w-full py-4 bg-[var(--accent-purple)]/10 text-[var(--accent-purple)] border border-[var(--accent-purple)]/30 rounded font-bold text-xs hover:bg-[var(--accent-purple)] hover:text-white transition-all font-mono tracking-widest">SEND: PURPLE PROTOCOL</button>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Overlay de Elogio (Praise) -->
+    <div id="praise-overlay" class="fixed inset-0 z-[6000] flex items-center justify-center bg-black/80 backdrop-blur-md opacity-0 pointer-events-none transition-opacity duration-300 p-4">
+        <div id="praise-card" class="lab-panel p-16 rounded-[2rem] text-center transform scale-50 transition-transform duration-500 border-2">
+            <h2 id="praise-main" class="font-tech text-5xl md:text-7xl font-black tracking-tighter uppercase mb-4 drop-shadow-lg"></h2>
+            <p id="praise-sub" class="text-xl font-bold tracking-widest uppercase font-mono mt-6 opacity-80"></p>
+        </div>
+    </div>
+
+    <!-- SCRIPT DO MOTOR PRINCIPAL -->
+    <script>
+        // --- ESTADO DO SISTEMA ---
+        let state = { hp: 100, xp: 0, current: 0 };
+        const esc = (s) => s ? s.replace(/'/g, "\\'").replace(/"/g, "&quot;") : "";
+        
+        const TYPES = { GUIDE: "Protocol", WARMUP: "Diagnosis", VOCAB: "Data Nodes", TAPE: "Data Stream", GRAMMAR: "Logic Core", DRILL: "Lab Practice", TUNER: "Tuner", SYNAPSE: "Synapse", STAND: "Verification", SPEAKING: "Comms", WRAP: "Upgrade" };
+
+        function step(type, title, html) { return { type, title, html }; }
+
+        function updateHUD() {
+            const h = document.getElementById('hp-bar'); if(h) h.style.width = Math.max(0, state.hp) + '%';
+            const x = document.getElementById('xp-bar'); if(x) x.style.width = Math.min(100, (state.xp / 25)) + '%';
+        }
+
+        // --- TEMPLATES TEMÁTICOS (THE CORTEX INTERFACE) ---
+        
+        const bGuide = (title, points) => step(TYPES.GUIDE, title, `
+            <div class="max-w-4xl mx-auto space-y-10 animate-in fade-in py-10">
+                <div class="lab-panel border-l-4 border-[var(--accent-cyan)]">
+                    <p class="text-[var(--accent-cyan)] font-bold uppercase tracking-[0.3em] text-[10px] font-mono mb-6 flex items-center gap-3">
+                        <i class="fas fa-microscope text-lg"></i> Research Briefing
+                    </p>
+                    <h2 class="text-5xl md:text-6xl font-black text-white tracking-tighter leading-none font-tech mb-10 pb-8 border-b border-white/5 uppercase">${title}</h2>
+                    <div class="space-y-6">
+                        ${points.map(p => `<p class="text-xl text-[#cbd5e1] font-medium leading-relaxed flex items-start gap-4"><i class="fas fa-circle text-[var(--accent-purple)] text-[8px] mt-2.5 opacity-50"></i> ${p}</p>`).join('')}
+                    </div>
+                </div>
+            </div>
+        `);
+
+        // Warm Up (Scanner / Slider)
+        const bStudyScanner = (title, prompt, optA, optB, starter) => step(TYPES.WARMUP, title, `
+            <div class="max-w-4xl mx-auto flex flex-col items-center justify-center min-h-[60vh] text-center space-y-12 animate-in fade-in">
+                <p class="text-[10px] font-bold text-[#64748b] uppercase tracking-[0.4em] mb-2 font-mono border border-white/10 px-4 py-1.5 rounded-full">Subject Profile</p>
+                <h2 class="font-tech text-4xl md:text-5xl font-black text-white tracking-tight leading-tight drop-shadow-md uppercase">${prompt}</h2>
+                
+                <div class="w-full max-w-3xl lab-panel py-16 flex flex-col items-center mt-8">
+                    <div class="flex justify-between w-full px-8 mb-10 text-4xl">
+                        <span class="opacity-70 hover:opacity-100 transition-opacity drop-shadow-lg" title="Cramming">🔥</span>
+                        <span class="opacity-70 hover:opacity-100 transition-opacity drop-shadow-lg" title="Pacing">🏃</span>
+                    </div>
+                    <div class="w-full px-12">
+                        <input type="range" min="0" max="100" value="50" class="tech-slider">
+                    </div>
+                    <div class="flex justify-between w-full px-8 mt-10 text-sm font-bold text-[#94a3b8] uppercase tracking-widest font-mono">
+                        <span class="max-w-[120px] text-left">${optA}</span>
+                        <span class="max-w-[120px] text-right">${optB}</span>
+                    </div>
+                </div>
+
+                <div class="follow-up-box max-w-3xl">
+                    <span class="text-3xl">🗣️</span>
+                    <div class="text-left">
+                        <p class="font-tech font-bold text-[var(--accent-purple)] tracking-widest uppercase text-sm mb-2">Analyze Behavior</p>
+                        <p class="text-lg text-white mb-2">How do you usually prepare for an important exam or meeting?</p>
+                        <p class="text-sm text-[#94a3b8] font-mono mt-2 italic">"${starter}"</p>
+                    </div>
+                </div>
+            </div>
+        `);
+
+        // Observation (MCQ)
+        const bObservationCheck = (id, title, prompt, options, correctIdx, followup, starter) => step(TYPES.DRILL, title, `
+            <div class="max-w-4xl mx-auto flex flex-col items-center justify-center min-h-[60vh] text-center space-y-12 animate-in fade-in">
+                <p class="text-[10px] font-bold text-[#64748b] uppercase tracking-[0.4em] mb-2 font-mono border border-white/10 px-4 py-1.5 rounded">Data Analysis</p>
+                <h2 class="font-tech text-4xl md:text-5xl font-black text-white tracking-tight leading-tight">${prompt}</h2>
+                
+                <div class="w-full max-w-2xl space-y-4" id="obs-options-${id}">
+                    ${options.map((opt, i) => `
+                        <div class="obs-row locked-check" onclick="handleObservationTrial('${id}', this, ${i === correctIdx}, '${esc(followup)}', '${esc(starter)}')">
+                            <div class="w-10 h-10 rounded bg-white/5 flex items-center justify-center text-sm font-bold text-[#64748b] mr-6">${String.fromCharCode(65 + i)}</div>
+                            <span class="text-xl font-bold text-white text-left">${opt}</span>
+                        </div>
+                    `).join('')}
+                </div>
+
+                <div id="followup-box-${id}" class="hidden w-full max-w-2xl p-8 bg-[var(--bg-lab)] border-l-4 border-[var(--accent-purple)] mt-8 text-left rounded-r-2xl">
+                    <p class="text-[10px] font-bold text-[var(--accent-purple)] uppercase tracking-widest mb-4 font-mono">Discuss</p>
+                    <p class="text-xl font-bold text-white mb-4">${followup}</p>
+                    ${starter ? `<p class="text-sm font-bold text-[#94a3b8] font-mono italic">"${starter}"</p>` : ''}
+                </div>
+            </div>
+        `);
+
+        // Vocab Extraction (Data Nodes)
+        function bDataNodes(title, words) {
+            const nodesHtml = words.map(w => `
+                <div class="data-node group" onclick="activateNode(this, '${esc(w.word)}', '${esc(w.def)}')">
+                    <i class="fas fa-network-wired text-3xl text-[var(--accent-purple)] opacity-50 group-hover:opacity-100 transition-opacity"></i>
+                    <span class="text-[10px] font-mono text-[#64748b] mt-3 group-hover:text-white transition-colors">EXTRACT</span>
+                </div>
+            `).join('');
+
+            return step(TYPES.VOCAB, title, `
+                <div class="max-w-6xl mx-auto flex flex-col lg:flex-row gap-12 items-center py-10 animate-in fade-in h-full">
+                    <div class="w-full lg:w-1/2 flex flex-col items-center justify-center">
+                        <div class="text-center mb-12">
+                            <p class="text-[10px] font-bold text-[var(--accent-cyan)] uppercase tracking-[0.4em] mb-4 font-mono bg-[var(--accent-cyan)]/10 inline-block px-4 py-1.5 rounded border border-[var(--accent-cyan)]/20">Data Nodes</p>
+                            <h2 class="font-tech text-4xl font-black text-white tracking-tighter uppercase">${title}</h2>
+                        </div>
+                        <div class="flex flex-wrap justify-center gap-8">
+                            ${nodesHtml}
+                        </div>
+                    </div>
+                    
+                    <div class="w-full lg:w-1/2 lab-panel min-h-[400px] flex flex-col text-left">
+                        <div id="node-idle" class="flex-1 flex flex-col items-center justify-center opacity-30 text-center">
+                            <i class="fas fa-lock text-4xl mb-4"></i>
+                            <p class="font-mono text-sm uppercase tracking-widest">Awaiting Node Selection</p>
+                        </div>
+                        <div id="node-content" class="hidden flex-1 flex-col justify-center">
+                            <p class="text-[10px] font-bold text-[#64748b] uppercase tracking-widest mb-2 font-mono">Term Decrypted:</p>
+                            <h3 id="n-word" class="font-tech text-4xl font-black text-[var(--accent-cyan)] uppercase mb-6 pb-4 border-b border-white/10">WORD</h3>
+                            <p class="text-sm font-bold text-[#94a3b8] uppercase tracking-widest mb-2 font-mono">Definition:</p>
+                            <p id="n-def" class="text-xl text-white leading-relaxed mb-8">Definition here</p>
+                        </div>
+                    </div>
+                </div>
+            `);
+        }
+
+        // Synapse Link
+        function bSynapseLink(title, pairs) {
+            let lefts = pairs.map((p, i) => ({text: p.left, id: i, type: 'L'}));
+            let rights = pairs.map((p, i) => ({text: p.right, id: i, type: 'R'}));
+            // Shuffle
+            for (let i = lefts.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [lefts[i], lefts[j]] = [lefts[j], lefts[i]]; }
+            for (let i = rights.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rights[i], rights[j]] = [rights[j], rights[i]]; }
+
+            const buildNodes = (arr) => arr.map(item => `
+                <div class="synapse-node text-lg text-center" data-id="${item.id}" data-type="${item.type}" onclick="handleSynapse(this)">
+                    ${item.text}
+                </div>
+            `).join('');
+
+            return step(TYPES.SYNAPSE, title, `
+                <div class="max-w-5xl mx-auto w-full flex flex-col items-center py-10 animate-in fade-in">
+                    <p class="text-[10px] font-bold text-[var(--accent-cyan)] uppercase tracking-[0.4em] mb-6 font-mono bg-[var(--accent-cyan)]/10 px-4 py-1.5 rounded border border-[var(--accent-cyan)]/20">Synaptic Links</p>
+                    <h2 class="font-tech text-5xl font-black text-white tracking-tight mb-8 text-center uppercase">${title}</h2>
+                    <p class="text-[#94a3b8] text-lg mb-12 text-center">Connect the concept to its correct definition.</p>
+                    
+                    <div class="w-full grid grid-cols-2 gap-16 relative" id="synapse-board">
+                        <div class="flex flex-col gap-6" id="syn-left">${buildNodes(lefts)}</div>
+                        <div class="flex flex-col gap-6" id="syn-right">${buildNodes(rights)}</div>
+                    </div>
+                    <div id="synapse-hub" class="hidden mt-12 text-[var(--accent-cyan)] font-mono font-bold text-xl bg-[var(--accent-cyan)]/10 p-6 rounded border border-[var(--accent-cyan)]/20">> ALL SYNAPSES CONNECTED.</div>
+                </div>
+            `);
+        }
+
+        // The Tape (Video)
+        const bDataStream = (title, videoId, instruction) => step(TYPES.TAPE, title, `
+            <div class="max-w-5xl mx-auto w-full flex flex-col items-center py-10 animate-in fade-in">
+                <div class="text-center mb-8">
+                    <p class="text-[10px] font-bold text-[#64748b] uppercase tracking-[0.4em] mb-4 font-mono"><i class="fas fa-play-circle mr-2 text-[var(--accent-cyan)]"></i> Data Stream</p>
+                    <h2 class="font-tech text-5xl font-black text-white tracking-tight uppercase">${title}</h2>
+                </div>
+                <div class="lab-panel w-full max-w-4xl flex flex-col items-center p-8">
+                    <div class="bg-black/50 p-6 rounded-lg border-l-4 border-[var(--accent-purple)] mb-8 w-full">
+                        <p class="text-lg text-white font-medium">"${instruction}"</p>
+                    </div>
+                    <div class="w-full aspect-video bg-black border border-[var(--accent-cyan)]/30 shadow-[0_0_30px_rgba(6,182,212,0.15)] relative overflow-hidden rounded-xl">
+                        <iframe class="absolute inset-0 w-full h-full" src="https://www.youtube.com/embed/${videoId}?rel=0" frameborder="0" allowfullscreen></iframe>
+                    </div>
+                </div>
+            </div>
+        `);
+
+        // Grammar Logic (Core)
+        const bLogicCore = (title, rule, examples, question, starter) => step(TYPES.GRAMMAR, title, `
+            <div class="max-w-5xl mx-auto space-y-10 animate-in fade-in py-10">
+                <div class="text-center space-y-4 mb-16">
+                    <p class="text-[10px] font-bold text-[var(--accent-cyan)] uppercase tracking-[0.4em] mb-4 font-mono bg-[var(--accent-cyan)]/10 inline-block px-5 py-2 rounded border border-[var(--accent-cyan)]/20">Logic Core</p>
+                    <h2 class="font-tech text-5xl md:text-6xl font-black text-white tracking-tighter uppercase drop-shadow-md">${title}</h2>
+                </div>
+                <div class="lab-panel mb-12 border-l-4 border-[var(--accent-purple)]">
+                    <p class="text-2xl text-white font-medium leading-relaxed">${rule.replace(/\[(.*?)\]/g, '<span class="text-[var(--accent-purple)] font-bold">$1</span>')}</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
+                    ${examples.map(ex => `
+                        <div class="bg-black/60 border border-white/5 p-10 rounded-2xl shadow-lg text-center hover:border-[var(--accent-cyan)]/40 transition-colors">
+                            <p class="text-[10px] font-bold uppercase text-[#64748b] tracking-widest mb-6 font-mono">${ex.context}</p>
+                            <p class="text-3xl font-bold text-white leading-tight font-tech tracking-wide">"${ex.text.replace(/\[(.*?)\]/g, '<span class="text-[var(--accent-cyan)]">$1</span>')}"</p>
+                        </div>
+                    `).join('')}
+                </div>
+                ${question ? `
+                <div class="follow-up-box w-full max-w-4xl mx-auto">
+                    <span class="text-4xl">🗣️</span>
+                    <div class="text-left w-full">
+                        <p class="font-tech font-bold text-[var(--accent-purple)] tracking-widest uppercase text-[10px] mb-2">Application</p>
+                        <p class="text-2xl font-bold text-white mb-3 leading-tight">${question}</p>
+                        <p class="text-sm font-bold text-[#94a3b8] font-mono italic">"${starter}"</p>
+                    </div>
+                </div>
+                ` : ''}
+            </div>
+        `);
+
+        // Grammar Tuner (Switch: Active -> Passive)
+        const bGrammarTuner = (id, title, instruction, textAff, textAlt, feedback) => step(TYPES.TUNER, title, `
+            <div class="max-w-4xl mx-auto flex flex-col items-center justify-center min-h-[60vh] text-center space-y-12 animate-in fade-in">
+                <p class="text-[10px] font-bold text-[#64748b] uppercase tracking-[0.4em] mb-2 font-mono border border-white/10 px-4 py-1.5 rounded">Perspective Shift</p>
+                <h2 class="font-tech text-5xl font-black text-white tracking-tight leading-tight uppercase">${title}</h2>
+                <p class="text-xl text-[#94a3b8] max-w-2xl">${instruction}</p>
+                
+                <div class="w-full max-w-3xl lab-panel flex flex-col items-center py-16">
+                    <div class="flex items-center gap-8 mb-16">
+                        <span class="font-bold text-white font-tech tracking-widest text-xl w-24 text-right" id="mode-aff-${id}">ACTIVE</span>
+                        <div class="relative inline-block w-24 h-12 align-middle select-none">
+                            <input type="checkbox" id="tuner-switch-${id}" class="tuner-checkbox absolute block w-6 h-6 rounded-full opacity-0 z-10 w-full h-full cursor-pointer" onchange="toggleTuner('${id}', this, '${esc(textAff)}', '${esc(textAlt)}', '${esc(feedback)}')">
+                            <label for="tuner-switch-${id}" class="tuner-label block overflow-hidden h-12 rounded-full bg-[#1e293b] border-2 border-white/20 cursor-pointer transition-colors duration-300">
+                                <span class="tuner-knob absolute block w-10 h-10 m-0.5 bg-white rounded-full transition-transform duration-300 ease-in-out shadow-md"></span>
+                            </label>
+                        </div>
+                        <span class="font-bold text-[#64748b] font-tech tracking-widest text-xl w-24 text-left" id="mode-alt-${id}">PASSIVE</span>
+                    </div>
+
+                    <div class="bg-black/50 w-full p-10 rounded-2xl flex items-center justify-center min-h-[160px] border border-white/5 shadow-inner">
+                        <p id="tuner-text-${id}" class="text-3xl font-bold tracking-wide transition-opacity duration-300 font-tech text-white leading-relaxed">${textAff}</p>
+                    </div>
+                    
+                    <div id="tuner-fb-${id}" class="hidden mt-10 text-[var(--accent-purple)] font-bold text-xl font-mono">
+                        > ${feedback}
+                    </div>
+                </div>
+            </div>
+        `);
+
+        // The Fixer (Corrupted Research Notes)
+        function bCorruptedResearch(title, codeLines, expectedFixes) {
+            let expectedFixesCopy = [...expectedFixes]; 
+            let htmlLines = codeLines.map((line, i) => {
+                return line.replace(/\[(.*?)\]/g, (match, word) => {
+                    const fixData = expectedFixesCopy.shift();
+                    return `<span class="bug-word" onclick="triggerFixer(this, '${esc(fixData)}')">${word}</span>`;
+                });
+            }).join('<br><br>');
+
+            return step(TYPES.DRILL, title, `
+                <div class="max-w-4xl mx-auto w-full flex flex-col items-center py-10 animate-in fade-in">
+                    <p class="text-[10px] font-bold text-[var(--hp-red)] uppercase tracking-[0.4em] mb-4 font-mono bg-[var(--hp-red)]/10 px-4 py-1.5 rounded animate-pulse">Syntax Errors Detected</p>
+                    <h2 class="font-tech text-4xl md:text-5xl font-black text-white tracking-tight mb-8 text-center uppercase">${title}</h2>
+                    <p class="text-[#94a3b8] text-lg mb-12 text-center max-w-2xl">The research notes are corrupted. Click the red errors and type the correct Passive Voice verb form to restore the data.</p>
+                    
+                    <div class="w-full lab-panel relative overflow-hidden text-2xl leading-relaxed text-[#e2e8f0] font-tech border-t-4 border-[var(--hp-red)]">
+                        <div class="flex items-center justify-between border-b border-white/5 pb-4 mb-6">
+                            <p class="text-xs text-[#64748b] font-mono uppercase tracking-widest">experiment_log.txt</p>
+                            <i class="fas fa-file-code text-[#64748b]"></i>
+                        </div>
+                        <div class="font-medium p-4">
+                            ${htmlLines}
+                        </div>
+                        
+                        <div id="fix-panel" class="absolute bottom-0 left-0 w-full bg-[#020617] border-t-2 border-[var(--accent-cyan)] p-8 transform translate-y-full transition-transform duration-300 flex items-center gap-6 z-20 shadow-[0_-10px_40px_rgba(0,0,0,0.8)]">
+                            <span class="text-[var(--accent-cyan)] font-bold text-xl font-mono">> FIX:</span>
+                            <input type="text" id="fix-input" class="bg-black text-white border border-[var(--accent-cyan)]/30 rounded-lg px-6 py-4 flex-1 text-xl focus:outline-none focus:border-[var(--accent-cyan)] font-mono" autocomplete="off" placeholder="Type correct form...">
+                            <button onclick="submitFixer()" class="btn-cyan px-10 py-4 text-lg">COMPILE</button>
+                        </div>
+                    </div>
+                    <div id="fixer-hub" class="hidden mt-10 text-[var(--accent-cyan)] font-mono font-bold text-xl bg-[var(--accent-cyan)]/10 p-4 rounded border border-[var(--accent-cyan)]/30">> DATA RESTORED SUCCESSFULLY.</div>
+                </div>
+            `);
+        }
+
+        // Data Sorter (Active or Passive)
+        function bDataSorter(id, title, items) {
+            let sorterHtml = items.map((item, index) => `
+                <div class="sorter-item ${index === 0 ? 'block' : 'hidden'} w-full" data-index="${index}" data-type="${item.type}">
+                    <div class="lab-panel p-16 text-center mb-10 min-h-[250px] flex items-center justify-center">
+                        <p class="text-4xl font-bold font-tech leading-relaxed">"${item.text.replace(/\[(.*?)\]/g, '<span class="text-[var(--accent-cyan)]">$1</span>')}"</p>
+                    </div>
+                    <div class="flex gap-8 justify-center">
+                        <button class="sorter-btn w-64 py-5 text-xl font-bold font-tech tracking-widest rounded-xl text-[#94a3b8]" onclick="handleSort(this, 'Active', '${id}', ${index}, ${items.length})">ACTIVE</button>
+                        <button class="sorter-btn w-64 py-5 text-xl font-bold font-tech tracking-widest rounded-xl text-[#94a3b8]" onclick="handleSort(this, 'Passive', '${id}', ${index}, ${items.length})">PASSIVE</button>
+                    </div>
+                </div>
+            `).join('');
+
+            return step(TYPES.DRILL, title, `
+                <div class="max-w-5xl mx-auto w-full flex flex-col items-center py-10 animate-in fade-in" id="sorter-wrap-${id}">
+                    <p class="text-[10px] font-bold text-[#64748b] uppercase tracking-[0.4em] mb-4 font-mono border border-white/10 px-4 py-1.5 rounded">Classification</p>
+                    <h2 class="font-tech text-5xl font-black text-white tracking-tight mb-12 text-center uppercase">${title}</h2>
+                    
+                    <div class="w-full relative">
+                        ${sorterHtml}
+                    </div>
+
+                    <div id="sorter-fb-${id}" class="hidden mt-16 text-center w-full">
+                        <div class="inline-block p-6 bg-[var(--accent-purple)]/10 border border-[var(--accent-purple)]/30 rounded-xl text-[var(--accent-purple)] font-mono font-bold text-2xl">
+                            > ALL NODES CLASSIFIED.
+                        </div>
+                    </div>
+                </div>
+            `);
+        }
+
+        // Roleplay (Synaptic Application)
+        const bRoleplay = (title, prompt, situation, rules, starter) => step(TYPES.SPEAKING, title, `
+            <div class="max-w-5xl mx-auto w-full flex flex-col items-center justify-center min-h-[60vh] text-center animate-in fade-in py-10 relative">
+                <div class="z-10 flex flex-col items-center w-full">
+                    <div class="flex items-center gap-3 mb-10 bg-white/5 text-[#cbd5e1] px-5 py-2 rounded font-mono text-[10px] font-bold uppercase tracking-[0.2em] border border-white/10">
+                        <i class="fas fa-satellite-dish text-[var(--accent-cyan)]"></i> Live Application
+                    </div>
+                    <h2 class="font-tech text-5xl md:text-7xl font-black tracking-tighter text-white leading-tight mb-10 uppercase">${prompt}</h2>
+                    
+                    <div class="bg-black/50 p-6 rounded-xl border border-[var(--accent-purple)]/30 mb-12 max-w-3xl w-full text-left">
+                        <p class="text-[var(--accent-purple)] font-bold text-xs uppercase tracking-widest font-mono mb-2">Scenario Context</p>
+                        <p class="text-xl text-white font-medium leading-relaxed">${situation}</p>
+                    </div>
+
+                    ${rules ? `<div class="flex flex-wrap justify-center gap-4 max-w-3xl mb-12">${rules.map(b => `<span class="px-6 py-2 bg-white/5 border border-white/10 text-[#94a3b8] rounded font-bold text-sm font-mono uppercase">${b}</span>`).join('')}</div>` : ''}
+                    
+                    <div class="w-full max-w-3xl bg-[var(--bg-lab)] p-8 rounded-2xl border border-white/10">
+                        <div class="flex justify-between items-center cursor-pointer" onclick="toggleStarter(this)">
+                            <div class="flex items-center gap-4">
+                                <i class="fas fa-lightbulb text-[var(--accent-cyan)] text-2xl"></i>
+                                <span class="font-tech text-white font-bold tracking-widest uppercase text-lg">Response Protocol (Hints)</span>
+                            </div>
+                            <i class="fas fa-chevron-down text-white/50"></i>
+                        </div>
+                        <div class="starter-content text-left">
+                            <div class="bg-[#020617] p-8 rounded-xl border border-white/5 mt-6">
+                                <p class="text-xl font-medium text-white leading-relaxed italic border-l-4 border-[var(--accent-cyan)] pl-4">"${starter}"</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `);
+
+        // Fact Check (Bamboozle)
+        const bFactCheck = (title, statement1, statement2) => step(TYPES.STAND, title, `
+            <div class="max-w-5xl mx-auto w-full flex flex-col items-center py-10 animate-in fade-in">
+                <p class="text-[10px] font-bold text-[#64748b] uppercase tracking-[0.4em] mb-6 font-mono border border-white/10 px-4 py-1.5 rounded">Protocol Verification</p>
+                <h2 class="font-tech text-4xl md:text-5xl font-black text-white tracking-tight mb-16 text-center uppercase">${title}</h2>
+                
+                <div id="bamb-q1" class="w-full max-w-4xl lab-panel text-center mb-8 border-t-4 border-[var(--accent-cyan)]">
+                    <p class="text-3xl font-bold text-white leading-relaxed font-tech mb-12">${statement1.text.replace(/\[(.*?)\]/g, '<span class="text-[var(--accent-cyan)]">$1</span>')}</p>
+                    <div class="flex gap-8 justify-center">
+                        <button class="btn-cyan px-12 py-4 text-lg" onclick="checkBamb(1, ${statement1.isTrue})">TRUE</button>
+                        <button class="btn-cyan px-12 py-4 text-lg" style="background: transparent; border-color: #64748b; color: #64748b;" onclick="checkBamb(1, ${!statement1.isTrue})">FALSE</button>
+                    </div>
+                </div>
+                
+                <div id="bamb-q2" class="hidden w-full max-w-4xl lab-panel text-center mb-8 border-t-4 border-[var(--accent-purple)]">
+                    <p class="text-3xl font-bold text-white leading-relaxed font-tech mb-12">${statement2.text.replace(/\[(.*?)\]/g, '<span class="text-[var(--accent-purple)]">$1</span>')}</p>
+                    <div class="flex gap-8 justify-center">
+                        <button class="btn-cyan px-12 py-4 text-lg" style="border-color: var(--accent-purple); color: var(--accent-purple);" onclick="checkBamb(2, ${statement2.isTrue})">TRUE</button>
+                        <button class="btn-cyan px-12 py-4 text-lg" style="background: transparent; border-color: #64748b; color: #64748b;" onclick="checkBamb(2, ${!statement2.isTrue})">FALSE</button>
+                    </div>
+                </div>
+                
+                <div id="bamb-fb" class="hidden mt-8 p-6 bg-[var(--accent-cyan)]/10 text-[var(--accent-cyan)] font-bold text-2xl text-center w-full max-w-4xl rounded border border-[var(--accent-cyan)]/20 font-mono">> VERIFICATION COMPLETE.</div>
+            </div>
+        `);
+
+        const bWrap = () => step(TYPES.WRAP, "System Upgrade", `
+            <div class="text-center max-w-3xl mx-auto flex flex-col items-center justify-center min-h-[60vh] animate-in fade-in">
+                <div class="w-40 h-40 rounded-full bg-[var(--accent-purple)]/10 mx-auto flex items-center justify-center text-7xl text-[var(--accent-purple)] mb-12 border border-[var(--accent-purple)]/30" style="box-shadow: 0 0 60px rgba(168,85,247,0.3);">
+                    <i class="fas fa-arrow-up"></i>
+                </div>
+                <h1 class="font-tech text-6xl md:text-8xl font-black text-white tracking-tighter mb-6 uppercase">System Upgraded</h1>
+                <p class="text-2xl text-[#94a3b8] mb-16 font-medium">You have mastered the Passive Voice and the science of learning.</p>
+                <button onclick="goHome()" class="btn-cyan px-14 py-5 text-lg">Return to Base</button>
+            </div>
+        `);
+
+        // --- LESSON DATA (B2 Cortex Interface - 25 Steps) ---
+        const lessonData = [
+            bGuide("The Cortex Interface", [
+                "Target: B2 (Upper-Intermediate).", 
+                "Focus: The Passive Voice (Present & Past).",
+                "Theme: Neuroscience, Memory, and Study Habits.",
+                "Goal: Describe scientific processes and shift focus to the action."
+            ]),
+            
+            bStudyScanner("Study Habits", "What is your study profile?", "🔥 The Last-Minute Panic", "🏃 The Marathon Runner", "Usually, before a big test, I..."),
+
+            bObservationCheck("comp0", "Mental Check-in", "Do you believe that listening to classical music while studying makes you smarter?", [
+                "Yes, absolutely.", 
+                "No, it's a myth.", 
+                "Only if it's Mozart."
+            ], 1, "Why do people believe in so many study myths?", "I think people believe them because..."),
+
+            bDataNodes("Terminology", [
+                {word: "Cramming", def: "Studying intensely over a short period of time just before an exam.", ex: "Cramming the night before the exam doesn't work.", q: "Why is cramming a bad idea?", starter: "Cramming is bad because..."},
+                {word: "Retrieve", def: "To pull information from memory.", ex: "Testing forces you to actively retrieve knowledge.", q: "What is hard for you to retrieve?", starter: "It is hard for me to retrieve..."},
+                {word: "Interleave", def: "To mix different subjects or topics together while studying.", ex: "Interleaving concepts leads to better retention.", q: "Do you prefer to study one thing or interleave?", starter: "I prefer to..."},
+                {word: "Gauge", def: "To measure or calculate something.", ex: "Testing allows you to gauge what you actually know.", q: "How do you gauge your improvement in English?", starter: "I gauge my improvement by..."}
+            ]),
+
+            bSynapseLink("Neural Mapping", [
+                {left: "Cramming", right: "Studying intensely at the last minute"}, 
+                {left: "Retrieve", right: "To pull information from memory"}, 
+                {left: "Interleave", right: "To mix different topics"}, 
+                {left: "Gauge", right: "To measure your understanding"}
+            ]),
+
+            bDataStream("The Experiment", "TjPFZaMe2yw", "Watch the first half of the video (until 02:20). Mission: How is information transferred to long-term memory?"),
+
+            bObservationCheck("comp1", "Data Analysis", "According to the video, what happens to memories during sleep?", [
+                "They are erased to make room.", 
+                "They are integrated with other knowledge.", 
+                "They are temporarily encoded in the hippocampus."
+            ], 1, "Do you sleep well before an exam?", "Before a big exam, I usually..."),
+
+            bLogicCore("The Perspective Shift", "Use the [Passive Voice] when the focus is on the ACTION or the OBJECT receiving the action, not who did it.", [
+                {text: "Active: The brain [stores] the memory.", context: "Focus on the brain (Actor)"},
+                {text: "Passive: The memory [is stored] (by the brain).", context: "Focus on the memory (Object)"}
+            ], "Why do scientists use the Passive Voice so much in reports?", "Scientists use it because..."),
+
+            bGrammarTuner("t1", "Process Description (Present)", "Toggle the switch to change the scientific fact from Active to Passive.", "The hippocampus [encodes] the memory.", "The memory [is encoded].", "Formula: Object + [Am/Is/Are] + Past Participle."),
+
+            bLogicCore("The Formula", "To create the Passive Voice, you need the verb [To Be] in the correct tense, followed by the [Past Participle] (e.g., encoded, stored, given, taken).", [
+                {text: "Present: Knowledge [is updated] during sleep.", context: "To Be (Present) + Participle"},
+                {text: "Past: The doctors [were split] into two groups.", context: "To Be (Past) + Participle"}
+            ], "Transform this to passive: 'The teacher explains the grammar.'", "The grammar is..."),
+
+            bGrammarTuner("t2", "Process Description (Past)", "Toggle the switch to change the historical fact from Active to Passive.", "The researchers [tested] the doctors.", "The doctors [were tested].", "Formula: Object + [Was/Were] + Past Participle."),
+
+            bLogicCore("The Agent", "If you need to say WHO did the action, use [by + person]. Only use it if it's important information.", [
+                {text: "The book was written [by a doctor].", context: "Important Agent"},
+                {text: "My bike was stolen.", context: "Unknown Agent (No 'by')"}
+            ], "Transform: 'A thief stole my car.'", "My car was..."),
+
+            bDataSorter("sort1", "Data Sorter", [
+                {text: "The new knowledge [is integrated] with other concepts.", type: "Passive"},
+                {text: "Students often [prefer] other study methods.", type: "Active"},
+                {text: "A 2006 research study [took] a class of residents.", type: "Active"},
+                {text: "The residents [were split] into two groups.", type: "Passive"}
+            ]),
+
+            bCorruptedResearch("The Corrupted Report", [
+                "The doctors [was tested] one month later.",
+                "The materials [was given] to both groups.",
+                "Information [are transferred] to long-term storage.",
+                "Memories [is strengthened] when we test ourselves."
+            ], [
+                "were tested",
+                "were given",
+                "is transferred",
+                "are strengthened"
+            ]),
+
+            bDataStream("The 3 Techniques", "TjPFZaMe2yw", "Watch the rest of the video (from 02:20). Mission: What are the 3 study techniques mentioned?"),
+
+            bObservationCheck("comp2", "Technique 1: Retrieval", "Why is rereading textbooks and highlighting considered a bad study method?", [
+                "It takes too much time.", 
+                "It generates a false sense of competence.", 
+                "It hurts your eyes."
+            ], 1, "Do you use highlighters when you study?", "Yes, I usually highlight because..."),
+
+            bObservationCheck("comp3", "Technique 2: Interleaving", "What is interleaving?", [
+                "Mixing different subjects in a single session.", 
+                "Taking breaks every 20 minutes.", 
+                "Sleeping between study sessions."
+            ], 0, "Do you prefer to study one subject all day, or mix them?", "I prefer to..."),
+
+            bCorruptedResearch("Peer Review: Irregular Verbs", [
+                "The research paper [was wrote] by Dr. Smith.",
+                "The new methods [were teach] to the students.",
+                "The results [was spoken] about at the conference."
+            ], [
+                "was written",
+                "were taught",
+                "were spoken"
+            ]),
+
+            bRoleplay("Synaptic Application 1", "The Academic Advisor", "The teacher plays a student who studies 10 hours the night before the exam, but always fails.", ["Active vs Passive Voice", "Recommend Flashcards", "Recommend Spacing"], "Instead of cramming, you should use flashcards. When flashcards are used, memories are strengthened..."),
+
+            bRoleplay("Synaptic Application 2", "The Lab Colleague", "A colleague says: 'I just reread my notes and highlight them. It feels like I know everything!'", ["Explain the Illusion", "Passive Voice", "Recommend Interleaving"], "That generates false competence. You feel safe because the text is highlighted. Instead, subjects should be interleaved..."),
+
+            bRoleplay("Synaptic Application 3", "The TED Speaker", "You have 1 minute to summarize how the brain learns to an audience. Use the Passive Voice.", ["Encoded", "Integrated", "Strengthened"], "First, information is temporarily encoded in the hippocampus. Then, during sleep..."),
+
+            bRoleplay("Synaptic Application 4", "The Concerned Parent", "A parent asks why their child should take breaks and sleep instead of studying all night.", ["Explain Spacing", "Explain Neocortex", "Integration"], "Your child needs sleep because knowledge is integrated into the neocortex while they rest..."),
+
+            bFactCheck("Protocol Verification 1", 
+                {text: "When using flashcards, making mistakes [damages] your long-term memory.", isTrue: false}, 
+                {text: "Spacing your review across multiple days allows knowledge [to be integrated] while you sleep.", isTrue: true}
+            ),
+
+            bFactCheck("Protocol Verification 2", 
+                {text: "The Passive Voice is formed using the verb [To Be] + [Past Participle].", isTrue: true}, 
+                {text: "In the phrase 'My car was stolen', we MUST add 'by a thief' at the end.", isTrue: false}
+            ),
+
+            bWrap()
+        ];
+
+        // --- RUNTIME LOGIC ---
+        function toggleElementClass(id, action, className) {
+            const el = document.getElementById(id);
+            if (el) {
+                if (action === 'add') el.classList.add(className);
+                else if (action === 'remove') el.classList.remove(className);
+                else if (action === 'toggle') el.classList.toggle(className);
+            }
+        }
+
+        function startMission() {
+            toggleElementClass('dashboard', 'add', 'hidden'); toggleElementClass('dashboard', 'remove', 'flex');
+            toggleElementClass('hud-top', 'remove', 'hidden'); toggleElementClass('hud-top', 'add', 'flex');
+            toggleElementClass('mission-arena', 'remove', 'hidden'); toggleElementClass('mission-arena', 'add', 'flex');
+            toggleElementClass('nav-console', 'remove', 'hidden'); toggleElementClass('nav-console', 'add', 'flex');
+            buildLessonNavigator(); renderStep();
+        }
+
+        function goHome() {
+            toggleElementClass('dashboard', 'remove', 'hidden'); toggleElementClass('dashboard', 'add', 'flex');
+            toggleElementClass('hud-top', 'add', 'hidden'); toggleElementClass('hud-top', 'remove', 'flex');
+            toggleElementClass('mission-arena', 'add', 'hidden'); toggleElementClass('mission-arena', 'remove', 'flex');
+            toggleElementClass('nav-console', 'add', 'hidden'); toggleElementClass('nav-console', 'remove', 'flex');
+            state.current = 0; updateHUD();
+            document.getElementById('whiteboard')?.classList.remove('active');
+            document.getElementById('lesson-navigator')?.classList.remove('active');
+            document.getElementById('smart-dict')?.classList.remove('active');
+            document.getElementById('teacher-hud')?.classList.remove('active');
+        }
+
+        function renderStep() {
+            if (!lessonData || !lessonData[state.current]) return;
+            const step = lessonData[state.current];
+            const pTitle = document.getElementById('console-title'); if(pTitle) pTitle.innerText = step.title;
+            const pType = document.getElementById('console-type'); if(pType) pType.innerText = step.type;
+            const sCount = document.getElementById('console-counter'); if(sCount) sCount.innerText = `NODE ${String(state.current + 1).padStart(2, '0')}/${lessonData.length}`;
+            const content = document.getElementById('mission-content'); if(content) content.innerHTML = `<div class="w-full max-w-7xl mx-auto">${step.html}</div>`;
+            updateHUD();
+            
+            const navList = document.getElementById('nav-steps-list');
+            if (navList) {
+                Array.from(navList.children).forEach((btn, i) => {
+                    if(i === state.current) { btn.classList.add('bg-[var(--accent-cyan)]/20', 'text-[var(--accent-cyan)]', 'font-bold', 'border-l-4', 'border-[var(--accent-cyan)]'); btn.classList.remove('text-[#64748b]', 'hover:bg-white/5'); } 
+                    else { btn.classList.remove('bg-[var(--accent-cyan)]/20', 'text-[var(--accent-cyan)]', 'font-bold', 'border-l-4', 'border-[var(--accent-cyan)]'); btn.classList.add('text-[#64748b]', 'hover:bg-white/5'); }
+                });
+            }
+        }
+
+        function nextStep() { if (state.current < lessonData.length - 1) { state.current++; renderStep(); } else { goHome(); } }
+        function prevStep() { if (state.current > 0) { state.current--; renderStep(); } }
+        
+        // DRAWERS
+        function toggleWhiteboard() { document.getElementById('whiteboard').classList.toggle('active'); document.getElementById('lesson-navigator')?.classList.remove('active'); document.getElementById('smart-dict')?.classList.remove('active'); document.getElementById('teacher-hud')?.classList.remove('active'); }
+        function toggleLessonNavigator() { document.getElementById('lesson-navigator').classList.toggle('active'); document.getElementById('whiteboard')?.classList.remove('active'); document.getElementById('smart-dict')?.classList.remove('active'); document.getElementById('teacher-hud')?.classList.remove('active'); }
+        function toggleDict() { document.getElementById('smart-dict').classList.toggle('active'); document.getElementById('whiteboard')?.classList.remove('active'); document.getElementById('lesson-navigator')?.classList.remove('active'); document.getElementById('teacher-hud')?.classList.remove('active'); }
+        function toggleTeacherHUD() { document.getElementById('teacher-hud').classList.toggle('active'); document.getElementById('whiteboard')?.classList.remove('active'); document.getElementById('lesson-navigator')?.classList.remove('active'); document.getElementById('smart-dict')?.classList.remove('active'); }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) { document.documentElement.requestFullscreen().catch(err => console.log(err)); } 
+            else { if (document.exitFullscreen) document.exitFullscreen(); }
+        }
+
+        function toggleStarter(btn) {
+            const content = btn.nextElementSibling;
+            if (content.classList.contains('open')) { content.classList.remove('open'); } else { content.classList.add('open'); }
+        }
+
+        // --- MINIGAMES ---
+
+        // Observation Check (MCQ)
+        function handleObservationTrial(id, row, isCorrect, followup, starter) {
+            if(row.classList.contains('locked-check')) {
+                const parent = row.parentElement; 
+                Array.from(parent.children).forEach(child => { child.onclick = null; child.classList.add('opacity-40', 'cursor-default'); child.classList.remove('locked-check');});
+                row.classList.remove('opacity-40'); 
+                
+                if(isCorrect) {
+                    row.classList.add('correct'); state.xp += 2; updateHUD(); shootConfetti();
+                    const fBox = document.getElementById(`followup-box-${id}`); if(fBox) fBox.classList.remove('hidden');
+                } else { row.classList.add('wrong'); state.hp -= 10; updateHUD(); }
+            }
+        }
+
+        // Data Nodes (Vocab)
+        function activateNode(el, word, def) {
+            document.querySelectorAll('.data-node').forEach(n => n.classList.remove('active'));
+            el.classList.add('active');
+            
+            document.getElementById('node-idle').classList.add('hidden');
+            document.getElementById('node-content').classList.remove('hidden');
+            document.getElementById('node-content').classList.add('flex');
+            
+            document.getElementById('n-word').innerText = word;
+            document.getElementById('n-def').innerText = def;
+        }
+
+        // Synapse Link
+        let activeSynapse = null; let synapsesMatched = 0;
+        function handleSynapse(node) {
+            if (node.classList.contains('matched')) return;
+            if (!activeSynapse) {
+                activeSynapse = node; node.classList.add('active');
+            } else {
+                if (activeSynapse.dataset.type !== node.dataset.type && activeSynapse.dataset.id === node.dataset.id) {
+                    activeSynapse.classList.replace('active', 'matched'); node.classList.add('matched');
+                    activeSynapse = null; synapsesMatched++; state.xp += 2; updateHUD();
+                    const totalPairs = document.getElementById('synapse-board').children[0].children.length;
+                    if(synapsesMatched === totalPairs) { document.getElementById('synapse-hub').classList.remove('hidden'); shootConfetti(); synapsesMatched = 0; }
+                } else {
+                    activeSynapse.classList.remove('active'); activeSynapse.classList.add('shake', 'border-[var(--hp-red)]'); node.classList.add('shake', 'border-[var(--hp-red)]');
+                    state.hp -= 10; updateHUD();
+                    setTimeout(() => { activeSynapse.classList.remove('shake', 'border-[var(--hp-red)]'); node.classList.remove('shake', 'border-[var(--hp-red)]'); activeSynapse = null; }, 400);
+                }
+            }
+        }
+
+        // Grammar Tuner
+        function toggleTuner(id, checkbox, textAff, textAlt, feedback) {
+            const textEl = document.getElementById(`tuner-text-${id}`);
+            const aff = document.getElementById(`mode-aff-${id}`);
+            const alt = document.getElementById(`mode-alt-${id}`);
+            textEl.style.opacity = 0;
+            setTimeout(() => {
+                if(checkbox.checked) {
+                    aff.classList.replace('text-white', 'text-[#64748b]'); alt.classList.replace('text-[#64748b]', 'text-[var(--accent-purple)]');
+                    textEl.innerHTML = textAlt.replace(/\[(.*?)\]/g, '<span class="text-[var(--accent-purple)] font-bold">$1</span>'); 
+                    document.getElementById(`tuner-fb-${id}`).classList.remove('hidden');
+                } else {
+                    aff.classList.replace('text-[#64748b]', 'text-white'); alt.classList.replace('text-[var(--accent-purple)]', 'text-[#64748b]');
+                    textEl.innerHTML = textAff.replace(/\[(.*?)\]/g, '<span class="text-[var(--accent-cyan)] font-bold">$1</span>'); 
+                    document.getElementById(`tuner-fb-${id}`).classList.add('hidden');
+                }
+                textEl.style.opacity = 1;
+            }, 200);
+        }
+
+        // The Fixer
+        let activeBug = null; let expectedFix = ""; let bugsFixed = 0;
+        function triggerFixer(el, answer) {
+            if(el.classList.contains('bug-fixed')) return;
+            activeBug = el; expectedFix = answer;
+            const panel = document.getElementById('fix-panel'); panel.classList.remove('translate-y-full');
+            document.getElementById('fix-input').value = ''; document.getElementById('fix-input').focus();
+        }
+        function submitFixer() {
+            const input = document.getElementById('fix-input').value.trim().toLowerCase();
+            const panel = document.getElementById('fix-panel');
+            if(input === expectedFix.toLowerCase()) {
+                activeBug.innerText = expectedFix; activeBug.classList.remove('bug-word'); activeBug.classList.add('bug-fixed');
+                panel.classList.add('translate-y-full');
+                const container = activeBug.closest('.lab-panel');
+                const remaining = container.querySelectorAll('.bug-word').length;
+                if(remaining === 0) { shootConfetti(); state.xp += 2; updateHUD(); document.getElementById('fixer-hub').classList.remove('hidden');}
+            } else {
+                const inputEl = document.getElementById('fix-input'); inputEl.classList.add('shake', 'border-[var(--hp-red)]');
+                state.hp -= 10; updateHUD();
+                setTimeout(() => inputEl.classList.remove('shake', 'border-[var(--hp-red)]'), 400);
+            }
+        }
+        document.getElementById('fix-input')?.addEventListener('keypress', (e) => { if (e.key === 'Enter') submitFixer(); });
+
+        // Data Sorter
+        function handleSort(btn, typeSelected, id, index, totalItems) {
+            const currentItem = document.querySelector(`#sorter-wrap-${id} .sorter-item[data-index="${index}"]`);
+            const trueType = currentItem.dataset.type;
+
+            if (typeSelected === trueType) {
+                // Correct
+                btn.classList.add('correct');
+                state.xp += 2; updateHUD();
+                
+                setTimeout(() => {
+                    currentItem.classList.replace('block', 'hidden');
+                    const nextIndex = index + 1;
+                    if (nextIndex < totalItems) {
+                        const nextItem = document.querySelector(`#sorter-wrap-${id} .sorter-item[data-index="${nextIndex}"]`);
+                        nextItem.classList.replace('hidden', 'block');
+                        nextItem.classList.add('fade-in');
+                    } else {
+                        document.getElementById(`sorter-fb-${id}`).classList.remove('hidden');
+                        shootConfetti();
+                    }
+                }, 600);
+
+            } else {
+                // Wrong
+                btn.classList.add('wrong', 'shake');
+                state.hp -= 5; updateHUD();
+                setTimeout(() => btn.classList.remove('wrong', 'shake'), 500);
+            }
+        }
+
+        // Bamboozle
+        function checkBamb(q, isCorrect) {
+            const container = document.getElementById(`bamb-q${q}`);
+            if(isCorrect) {
+                container.classList.add('hidden');
+                if(q === 1) document.getElementById('bamb-q2').classList.remove('hidden');
+                else { document.getElementById('bamb-fb').classList.remove('hidden'); shootConfetti(); }
+            } else {
+                container.classList.add('shake', 'border-4', 'border-[var(--hp-red)]');
+                setTimeout(() => container.classList.remove('shake', 'border-4', 'border-[var(--hp-red)]'), 400);
+            }
+        }
+
+        // SMART DICT
+        document.addEventListener('dblclick', async (e) => {
+            if(e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+            const selection = window.getSelection().toString().trim();
+            if(selection && /^[A-Za-z]+$/.test(selection)) { 
+                const panel = document.getElementById('smart-dict');
+                const content = document.getElementById('dict-content');
+                panel.classList.remove('translate-x-full');
+                content.innerHTML = `<div class="flex justify-center mt-10"><span class="text-[var(--accent-cyan)] font-bold animate-pulse font-mono">> SCANNING DATABASE...</span></div>`;
+                
+                try {
+                    const response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${selection.toLowerCase()}`);
+                    const data = await response.json();
+                    if(data.title) { content.innerHTML = `<p class="text-center text-[var(--hp-red)] mt-10 font-bold font-mono">> ERROR: NO DATA MATCH.</p>`; return; }
+                    
+                    const word = data[0].word; const phonetic = data[0].phonetic || '';
+                    const meaningsHtml = data[0].meanings.map(m => `
+                        <div class="mb-4 bg-[#0f172a] p-5 rounded-xl border border-[var(--accent-cyan)]/20 shadow-sm relative">
+                            <span class="text-[var(--accent-cyan)] text-xs font-bold uppercase tracking-widest font-mono">${m.partOfSpeech}</span>
+                            <p class="mt-2 text-white text-lg leading-relaxed">${m.definitions[0].definition}</p>
+                        </div>
+                    `).join('');
+                    
+                    content.innerHTML = `<h3 class="text-4xl font-tech font-black text-white capitalize mb-1">${word}</h3><p class="text-[#64748b] font-mono mb-8">${phonetic}</p>${meaningsHtml}`;
+                } catch(err) { content.innerHTML = `<p class="text-[var(--hp-red)] mt-10 font-bold">> CONNECTION FAILURE.</p>`; }
+            }
+        });
+
+        function buildLessonNavigator() {
+            const list = document.getElementById('nav-steps-list'); if (!list) return;
+            list.innerHTML = '';
+            lessonData.forEach((step, i) => {
+                const btn = document.createElement('button');
+                btn.className = `w-full text-left p-3 rounded flex items-center gap-3 transition-all font-tech ${i === state.current ? 'bg-[var(--accent-cyan)]/20 text-[var(--accent-cyan)] font-bold border-l-4 border-[var(--accent-cyan)] shadow-sm' : 'text-[#64748b] hover:bg-white/5'}`;
+                btn.innerHTML = `<span class="text-[10px] w-4 opacity-50 font-mono">${i+1}</span><div class="flex flex-col truncate"><span class="text-sm truncate">${step.title}</span></div>`;
+                btn.onclick = () => { state.current = i; renderStep(); toggleLessonNavigator(); };
+                list.appendChild(btn);
+            });
+        }
+
+        function triggerPraise(main, sub) {
+            document.getElementById('teacher-hud')?.classList.remove('active'); 
+            const overlay = document.getElementById('praise-overlay'); const card = document.getElementById('praise-card');
+            
+            if(main === 'EXCELLENT!') {
+                card.className = "lab-panel p-16 rounded-[2rem] text-center transform scale-50 transition-transform duration-500 border-2 border-[var(--accent-cyan)] shadow-[0_0_50px_rgba(6,182,212,0.3)]";
+                document.getElementById('praise-main').className = "font-tech text-5xl md:text-7xl font-black tracking-tighter uppercase mb-4 text-[var(--accent-cyan)] drop-shadow-lg";
+            } else {
+                card.className = "lab-panel p-16 rounded-[2rem] text-center transform scale-50 transition-transform duration-500 border-2 border-[var(--accent-purple)] shadow-[0_0_50px_rgba(168,85,247,0.3)]";
+                document.getElementById('praise-main').className = "font-tech text-5xl md:text-7xl font-black tracking-tighter uppercase mb-4 text-[var(--accent-purple)] drop-shadow-lg";
+            }
+            
+            document.getElementById('praise-main').innerText = main; document.getElementById('praise-sub').innerText = sub;
+            overlay.classList.remove('opacity-0', 'pointer-events-none');
+            setTimeout(() => card.classList.replace('scale-50', 'scale-100'), 50); shootConfetti();
+            setTimeout(() => { card.classList.replace('scale-100', 'scale-50'); overlay.classList.add('opacity-0', 'pointer-events-none'); }, 2500);
+        }
+
+        function shootConfetti() {
+            const cCanvas = document.getElementById('confetti-canvas'); const cCtx = cCanvas.getContext('2d');
+            cCanvas.width = window.innerWidth; cCanvas.height = window.innerHeight;
+            const pieces = []; const colors = ['#06B6D4', '#A855F7', '#F8FAFC'];
+            for(let i=0; i<60; i++) pieces.push({ x: cCanvas.width/2, y: cCanvas.height/2+100, vx: (Math.random()-0.5)*20, vy: (Math.random()-1)*20-5, size: Math.random()*8+4, color: colors[Math.floor(Math.random()*colors.length)], rot: Math.random()*360, rotSpeed: (Math.random()-0.5)*10 });
+            let animationId;
+            function animateC() {
+                cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height); let active = false;
+                pieces.forEach(p => {
+                    p.x += p.vx; p.y += p.vy; p.vy += 0.5; p.rot += p.rotSpeed; if(p.y < cCanvas.height) active = true;
+                    cCtx.save(); cCtx.translate(p.x, p.y); cCtx.rotate(p.rot*Math.PI/180); cCtx.fillStyle = p.color; 
+                    // Square "data blocks" confetti
+                    cCtx.fillRect(-p.size/2, -p.size/2, p.size, p.size); cCtx.restore();
+                });
+                if(active) animationId = requestAnimationFrame(animateC); else cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+            }
+            animateC();
+        }
+        
+        window.onload = () => { updateHUD(); buildLessonNavigator(); goHome(); };
+    </script>
+</body>
+</html>
